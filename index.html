@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1419" />
+  <meta name="description" content="Ceklis promo harian mobile-first tersinkronisasi dari Google Sheets, dengan filter cepat, pencarian, dan reset harian otomatis." />
+  <title>Ceklis Promo Harian</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f1419'/%3E%3Cpath d='M20 33l8 8 16-18' fill='none' stroke='%2338bdf8' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0f1419;
+      --bg-elevated: #161d26;
+      --surface: #182029;
+      --surface-hover: #1f2935;
+      --surface-checked: #131a21;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #edf2f7;
+      --text-secondary: #9aa8b8;
+      --text-muted: #6f7f90;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-text: #7dd3fc;
+      --success: #34d399;
+      --success-soft: rgba(16, 185, 129, 0.15);
+      --success-text: #6ee7b7;
+      --danger-bg: #be123c;
+      --danger-text: #fff1f2;
+      --danger-soft: rgba(244, 63, 94, 0.13);
+      --danger-line: rgba(244, 63, 94, 0.28);
+      --warn-bg: #f59e0b;
+      --warn-text: #111827;
+      --neutral-soft: rgba(148, 163, 184, 0.14);
+      --neutral-text: #cbd5e1;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.22);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: calc(32px + env(safe-area-inset-bottom));
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      padding-inline: 16px;
+    }
+
+    /* Header & Progress Bar */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 20, 25, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .header-inner {
+      padding-block: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-group {
+      min-width: 0;
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .app-date {
+      margin: 3px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 40px;
+      height: 40px;
+      padding-inline: 10px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: background-color 140ms ease, transform 120ms ease, border-color 140ms ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn.primary {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.25);
+      color: var(--accent-text);
+    }
+
+    .icon-btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn.loading svg.spin-icon {
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Progress Block */
+    .progress-box {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .progress-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-label {
+      color: var(--text-secondary);
+    }
+
+    .progress-label strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .progress-pct {
+      font-weight: 700;
+      color: var(--accent-text);
+    }
+
+    .progress-pct.done {
+      color: var(--success-text);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+      transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms ease;
+    }
+
+    .progress-fill.done {
+      background: var(--success);
+    }
+
+    /* Main Content */
+    .main-content {
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Settings Panel (Collapsible CSV URL) */
+    .settings-panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .settings-panel[hidden] {
+      display: none;
+    }
+
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .settings-title {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .settings-desc {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .settings-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .settings-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Controls (Search + Platform + Status Pills) */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .search-row {
+      display: grid;
+      grid-template-columns: 1fr minmax(120px, 38%);
+      gap: 8px;
+    }
+
+    @media (max-width: 375px) {
+      .search-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .input-wrap svg.leading-icon {
+      position: absolute;
+      left: 12px;
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .field-input,
+    .field-select {
+      width: 100%;
+      min-height: 42px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.86rem;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+
+    .field-input {
+      padding: 8px 36px 8px 36px;
+    }
+
+    .field-input.no-icon {
+      padding: 8px 12px;
+    }
+
+    .field-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .field-input:focus,
+    .field-select:focus {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: var(--surface-hover);
+      outline: none;
+    }
+
+    .field-select {
+      padding: 8px 10px;
+      text-overflow: ellipsis;
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 6px;
+      width: 30px;
+      height: 30px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .clear-btn[hidden] {
+      display: none;
+    }
+
+    .clear-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    /* Status Filter Chips */
+    .filter-scroll {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .filter-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 6px 13px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 100ms ease;
+    }
+
+    .filter-chip:active {
+      transform: scale(0.97);
+    }
+
+    .filter-chip .count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 19px;
+      height: 19px;
+      padding-inline: 5px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.07);
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+      color: inherit;
+    }
+
+    .filter-chip.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: #0f1419;
+    }
+
+    .filter-chip.active .count {
+      background: rgba(15, 20, 25, 0.14);
+    }
+
+    .filter-chip[data-status="Hari terakhir"].active {
+      background: var(--danger-bg);
+      border-color: var(--danger-bg);
+      color: var(--danger-text);
+    }
+
+    .filter-chip[data-status="Hari terakhir"].active .count {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .filter-chip[data-status="Cek 1 Jan"].active {
+      background: var(--warn-bg);
+      border-color: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .filter-chip[data-status="Cek 1 Jan"].active .count {
+      background: rgba(17, 24, 39, 0.16);
+    }
+
+    .filter-chip[data-status="Aktif"].active {
+      background: #059669;
+      border-color: #059669;
+      color: #ecfdf5;
+    }
+
+    .filter-chip[data-status="Aktif"].active .count {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Meta Strip */
+    .meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      padding-inline: 2px;
+      flex-wrap: wrap;
+    }
+
+    .link-btn {
+      background: none;
+      border: 0;
+      padding: 4px 2px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--accent-text);
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    .link-btn.danger {
+      color: #fda4af;
+    }
+
+    /* Error & Status Banners */
+    .banner {
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .banner[hidden] {
+      display: none;
+    }
+
+    .banner-title {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #fecdd3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .banner-text {
+      margin: 0;
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      line-height: 1.5;
+    }
+
+    .banner-hint {
+      margin: 0;
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .banner-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: background-color 140ms ease, transform 100ms ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b1117;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: #7dd3fc;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    /* Promo Card List */
+    .promo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .promo-card {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, opacity 180ms ease, transform 100ms ease;
+      user-select: none;
+    }
+
+    .promo-card:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .promo-card:active {
+      transform: scale(0.992);
+    }
+
+    .promo-card.checked {
+      background: var(--surface-checked);
+      border-color: rgba(255, 255, 255, 0.05);
+      opacity: 0.62;
+    }
+
+    .check-control {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .check-input {
+      position: absolute;
+      inset: -10px;
+      width: 44px;
+      height: 44px;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .check-visual {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      transition: background-color 160ms ease, border-color 160ms ease, transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .check-visual svg {
+      width: 14px;
+      height: 14px;
+      color: #0b1117;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: opacity 140ms ease, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .check-input:checked + .check-visual {
+      background: var(--success);
+      border-color: var(--success);
+      transform: scale(1.04);
+    }
+
+    .check-input:checked + .check-visual svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .check-input:focus-visible + .check-visual {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .card-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-badges {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .platform-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--accent-text);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    .status-badge {
+      font-size: 0.71rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .status-last {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
+
+    .status-check {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .status-active {
+      background: var(--success-soft);
+      color: var(--success-text);
+    }
+
+    .status-other {
+      background: var(--neutral-soft);
+      color: var(--neutral-text);
+    }
+
+    .promo-name {
+      display: block;
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .promo-card.checked .promo-name {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .promo-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .meta-item svg {
+      width: 13px;
+      height: 13px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .promo-note {
+      display: block;
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    /* Empty & Skeleton States */
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .empty-state p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .skeleton-card {
+      height: 92px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(90deg, var(--surface) 25%, #1e2732 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.3s ease-in-out infinite;
+      border: 1px solid var(--border);
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 10px);
+      z-index: 50;
+      max-width: calc(100vw - 32px);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      background: #e2e8f0;
+      color: #0f1419;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Footer */
+    .app-footer {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="header-top">
+        <div class="title-group">
+          <h1 class="app-title">Ceklis Promo Harian</h1>
+          <p id="today-label" class="app-date">Memuat tanggal WIB...</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="settings-btn" class="icon-btn" aria-expanded="false" aria-controls="settings-panel" aria-label="Atur URL CSV">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+          <button type="button" id="refresh-btn" class="icon-btn primary" aria-label="Refresh data dari Google Sheets">
+            <svg class="spin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <polyline points="21 3 21 9 15 9"></polyline>
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="progress-box" aria-live="polite">
+        <div class="progress-meta">
+          <span class="progress-label">Progres hari ini: <strong id="progress-count">0 / 0</strong> promo</span>
+          <span id="progress-pct" class="progress-pct">0%</span>
+        </div>
+        <div class="progress-track" role="progressbar" id="progress-bar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progres ceklis promo hari ini">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Pengaturan URL CSV -->
+    <section id="settings-panel" class="settings-panel" hidden aria-label="Pengaturan sumber CSV Google Sheets">
+      <div class="settings-header">
+        <h2 class="settings-title">Sumber CSV Google Sheets</h2>
+        <button type="button" id="close-settings-btn" class="link-btn">Tutup</button>
+      </div>
+      <p class="settings-desc">
+        Pastikan tab <strong>promo_harian</strong> sudah dipublikasikan via <em>File &rarr; Share &rarr; Publish to web &rarr; CSV</em>, lalu tempel URL CSV-nya di bawah jika berbeda dari URL bawaan.
+      </p>
+      <form id="csv-form" class="settings-form">
+        <label for="csv-url-input" class="sr-only">URL CSV Google Sheets</label>
+        <input id="csv-url-input" class="field-input no-icon" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" autocomplete="off" />
+        <div class="settings-actions">
+          <button type="submit" class="btn btn-primary">Simpan &amp; Muat Ulang</button>
+          <button type="button" id="reset-csv-btn" class="btn btn-ghost">Pakai URL Bawaan</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Error Banner -->
+    <section id="error-banner" class="banner" hidden role="alert">
+      <h2 class="banner-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>Gagal memuat data promo</span>
+      </h2>
+      <p id="error-message" class="banner-text"></p>
+      <p class="banner-hint">
+        Tips: pastikan koneksi aktif dan tab <strong>promo_harian</strong> sudah diatur publik (<em>Publish to web &rarr; CSV</em>). Anda juga bisa menempelkan URL CSV langsung lewat tombol <strong>Atur URL CSV</strong>.
+      </p>
+      <div class="banner-actions">
+        <button type="button" id="retry-btn" class="btn btn-primary">Coba Lagi</button>
+        <button type="button" id="open-settings-from-error" class="btn btn-ghost">Atur URL CSV</button>
+      </div>
+    </section>
+
+    <!-- Filter & Pencarian -->
+    <section class="controls" aria-label="Filter dan pencarian promo">
+      <div class="search-row">
+        <div class="input-wrap">
+          <svg class="leading-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <label for="search-input" class="sr-only">Cari promo</label>
+          <input id="search-input" class="field-input" type="search" placeholder="Cari promo, syarat, platform..." autocomplete="off" />
+          <button type="button" id="clear-search-btn" class="clear-btn" hidden aria-label="Hapus pencarian">&times;</button>
+        </div>
+
+        <div>
+          <label for="platform-select" class="sr-only">Filter platform</label>
+          <select id="platform-select" class="field-select">
+            <option value="ALL">Semua Platform</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-scroll" role="tablist" aria-label="Filter status promo">
+        <button type="button" class="filter-chip active" data-status="ALL" role="tab" aria-selected="true">
+          <span>Semua</span>
+          <span class="count" id="count-all">0</span>
+        </button>
+        <button type="button" class="filter-chip" data-status="Hari terakhir" role="tab" aria-selected="false">
+          <span>Hari terakhir</span>
+          <span class="count" id="count-last">0</span>
+        </button>
+        <button type="button" class="filter-chip" data-status="Aktif" role="tab" aria-selected="false">
+          <span>Aktif</span>
+          <span class="count" id="count-active">0</span>
+        </button>
+        <button type="button" class="filter-chip" data-status="Cek 1 Jan" role="tab" aria-selected="false">
+          <span>Cek 1 Jan</span>
+          <span class="count" id="count-check">0</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="meta-bar">
+      <span id="status-text">Menghubungkan ke Google Sheets...</span>
+      <button type="button" id="reset-checks-btn" class="link-btn danger" hidden>Reset ceklis hari ini</button>
+    </div>
+
+    <!-- Daftar Promo -->
+    <section id="promo-list" class="promo-list" aria-label="Daftar ceklis promo harian">
+      <div class="skeleton-card" aria-hidden="true"></div>
+      <div class="skeleton-card" aria-hidden="true"></div>
+      <div class="skeleton-card" aria-hidden="true"></div>
+    </section>
+
+    <p class="app-footer">
+      Ceklis tersimpan lokal di perangkat &amp; otomatis reset tiap pergantian hari (00:00 WIB).
+    </p>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ================================================================
+      // KONFIGURASI SUMBER DATA GOOGLE SHEETS
+      // Jika sudah punya URL "Publish to web -> CSV", ganti nilai di bawah.
+      // ================================================================
+      const DEFAULT_CSV_URL =
+        'https://docs.google.com/spreadsheets/d/e/2PACX-1vSJ9L0CvRXgglwROY30ahVhdaoEr2jesJH1grvpnxQVBgFxJysHh4Q7oNgEyD9YfYpsbG7OQmXZiHtJ/pub?gid=0&single=true&output=csv';
+
+      const TIMEZONE = 'Asia/Jakarta';
+      const STORAGE_PREFIX = 'ceklis_promo_harian_';
+      const STORAGE_KEY_CSV_URL = 'ceklis_promo_csv_url_v1';
+      const STORAGE_KEY_CACHE = 'ceklis_promo_csv_cache_v1';
+      const FETCH_TIMEOUT_MS = 10000;
+
+      // DOM refs
+      const elTodayLabel = document.getElementById('today-label');
+      const elRefreshBtn = document.getElementById('refresh-btn');
+      const elSettingsBtn = document.getElementById('settings-btn');
+      const elSettingsPanel = document.getElementById('settings-panel');
+      const elCloseSettingsBtn = document.getElementById('close-settings-btn');
+      const elCsvForm = document.getElementById('csv-form');
+      const elCsvUrlInput = document.getElementById('csv-url-input');
+      const elResetCsvBtn = document.getElementById('reset-csv-btn');
+      const elProgressCount = document.getElementById('progress-count');
+      const elProgressPct = document.getElementById('progress-pct');
+      const elProgressBar = document.getElementById('progress-bar');
+      const elProgressFill = document.getElementById('progress-fill');
+      const elErrorBanner = document.getElementById('error-banner');
+      const elErrorMessage = document.getElementById('error-message');
+      const elRetryBtn = document.getElementById('retry-btn');
+      const elOpenSettingsError = document.getElementById('open-settings-from-error');
+      const elSearchInput = document.getElementById('search-input');
+      const elClearSearchBtn = document.getElementById('clear-search-btn');
+      const elPlatformSelect = document.getElementById('platform-select');
+      const elFilterChips = Array.from(document.querySelectorAll('.filter-chip'));
+      const elCountAll = document.getElementById('count-all');
+      const elCountLast = document.getElementById('count-last');
+      const elCountActive = document.getElementById('count-active');
+      const elCountCheck = document.getElementById('count-check');
+      const elStatusText = document.getElementById('status-text');
+      const elResetChecksBtn = document.getElementById('reset-checks-btn');
+      const elPromoList = document.getElementById('promo-list');
+      const elToast = document.getElementById('toast');
+
+      // State
+      let currentDateKey = getJakartaDateKey();
+      let checkedMap = loadCheckedMap(currentDateKey);
+      let promos = [];
+      let statusFilter = 'ALL';
+      let platformFilter = 'ALL';
+      let searchQuery = '';
+      let isLoading = false;
+      let toastTimer = null;
+
+      // ---------- Utilitas Tanggal WIB ----------
+      function getJakartaDateKey(date = new Date()) {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: TIMEZONE,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).formatToParts(date);
+        const y = parts.find(p => p.type === 'year')?.value || '0000';
+        const m = parts.find(p => p.type === 'month')?.value || '01';
+        const d = parts.find(p => p.type === 'day')?.value || '01';
+        return `${y}-${m}-${d}`;
+      }
+
+      function formatJakartaDateLabel(date = new Date()) {
+        return new Intl.DateTimeFormat('id-ID', {
+          timeZone: TIMEZONE,
+          weekday: 'long',
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric'
+        }).format(date) + ' · WIB';
+      }
+
+      function formatJakartaTime(date = new Date()) {
+        return new Intl.DateTimeFormat('id-ID', {
+          timeZone: TIMEZONE,
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        }).format(date);
+      }
+
+      // ---------- Utilitas Storage & Keamanan ----------
+      function safeGetJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSetJson(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (e) {}
+      }
+
+      function pruneOldDailyKeys(activeDateKey) {
+        try {
+          const activeKey = STORAGE_PREFIX + activeDateKey;
+          const dateKeyPattern = new RegExp(`^${STORAGE_PREFIX}\\d{4}-\\d{2}-\\d{2}$`);
+          const toRemove = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && dateKeyPattern.test(k) && k !== activeKey) {
+              toRemove.push(k);
+            }
+          }
+          toRemove.forEach(k => localStorage.removeItem(k));
+        } catch (e) {}
+      }
+
+      function loadCheckedMap(dateKey) {
+        pruneOldDailyKeys(dateKey);
+        const data = safeGetJson(STORAGE_PREFIX + dateKey, {});
+        return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+      }
+
+      function saveCheckedMap() {
+        safeSetJson(STORAGE_PREFIX + currentDateKey, checkedMap);
+      }
+
+      function ensureTodayKey() {
+        const nowKey = getJakartaDateKey();
+        if (nowKey !== currentDateKey) {
+          currentDateKey = nowKey;
+          checkedMap = loadCheckedMap(currentDateKey);
+          elTodayLabel.textContent = formatJakartaDateLabel();
+          renderAll();
+          showToast('Hari berganti — ceklis otomatis direset.');
+        }
+      }
+
+      function isSafeHttpUrl(raw) {
+        try {
+          const u = new URL(String(raw || '').trim());
+          return u.protocol === 'https:' || u.protocol === 'http:';
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function getActiveCsvUrl() {
+        const saved = safeGetJson(STORAGE_KEY_CSV_URL, '');
+        if (saved && isSafeHttpUrl(saved)) return saved;
+        return DEFAULT_CSV_URL;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg) {
+        elToast.textContent = msg;
+        elToast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => elToast.classList.remove('show'), 2400);
+      }
+
+      // ---------- Parser CSV Aman (RFC-4180) ----------
+      function parseCsv(text) {
+        const clean = String(text || '').replace(/^\uFEFF/, '');
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean[i];
+          const next = clean[i + 1];
+
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              cell += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              cell += ch;
+            }
+          } else {
+            if (ch === '"' && cell.trim() === '') {
+              cell = '';
+              inQuotes = true;
+            } else if (ch === ',') {
+              row.push(cell.trim());
+              cell = '';
+            } else if (ch === '\r' && next === '\n') {
+              row.push(cell.trim());
+              rows.push(row);
+              row = [];
+              cell = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              row.push(cell.trim());
+              rows.push(row);
+              row = [];
+              cell = '';
+            } else {
+              cell += ch;
+            }
+          }
+        }
+
+        if (cell.length > 0 || row.length > 0) {
+          row.push(cell.trim());
+          rows.push(row);
+        }
+
+        return rows.filter(r => r.some(c => c !== ''));
+      }
+
+      function normalizeHeader(h) {
+        return String(h || '')
+          .toLowerCase()
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function mapRowsToPromos(rows) {
+        if (!rows || rows.length === 0) return [];
+
+        const header = rows[0].map(normalizeHeader);
+        const findCol = (keywords, fallbackIdx) => {
+          const idx = header.findIndex(col => keywords.some(kw => col === kw || col.includes(kw)));
+          return idx >= 0 ? idx : fallbackIdx;
+        };
+
+        const hasHeader =
+          header.some(h => h.includes('platform')) ||
+          header.some(h => h.includes('promo')) ||
+          header.some(h => h.includes('status'));
+
+        const startIdx = hasHeader ? 1 : 0;
+        const colDate = hasHeader ? findCol(['tanggal', 'tgl'], 0) : 0;
+        const colPlatform = hasHeader ? findCol(['platform', 'app', 'toko'], 1) : 1;
+        const colName = hasHeader ? findCol(['nama promo', 'promo', 'nama'], 2) : 2;
+        const colStart = hasHeader ? findCol(['jam mulai', 'mulai'], 3) : 3;
+        const colEnd = hasHeader ? findCol(['jam habis', 'habis', 'selesai'], 4) : 4;
+        const colQuota = hasHeader ? findCol(['kuota', 'syarat', 'ketentuan', 'catatan'], 5) : 5;
+        const colStatus = hasHeader ? findCol(['status'], 6) : 6;
+
+        const seenCounts = new Map();
+        const items = [];
+
+        for (let i = startIdx; i < rows.length; i++) {
+          const r = rows[i];
+          const tanggal = (r[colDate] || '').trim();
+          const platform = (r[colPlatform] || '').trim();
+          const nama = (r[colName] || '').trim();
+          const jamMulai = (r[colStart] || '').trim();
+          const jamHabis = (r[colEnd] || '').trim();
+          const kuota = (r[colQuota] || '').trim();
+          const status = (r[colStatus] || '').trim();
+
+          if (!nama && !platform) continue;
+
+          const baseKey = [platform, nama, jamMulai, jamHabis, tanggal]
+            .map(s => s.toLowerCase().trim())
+            .join('|');
+          const seq = (seenCounts.get(baseKey) || 0) + 1;
+          seenCounts.set(baseKey, seq);
+
+          items.push({
+            id: `${baseKey}#${seq}`,
+            tanggal,
+            platform: platform || 'Lainnya',
+            nama: nama || '(Tanpa nama promo)',
+            jamMulai,
+            jamHabis,
+            kuota,
+            status: status || 'Aktif'
+          });
+        }
+
+        return items;
+      }
+
+      // ---------- Status Matching ----------
+      function classifyStatus(rawStatus) {
+        const s = String(rawStatus || '').toLowerCase().trim();
+        if (s.includes('hari terakhir')) {
+          return { bucket: 'Hari terakhir', cls: 'status-last' };
+        }
+        if (s.includes('cek 1 jan')) {
+          return { bucket: 'Cek 1 Jan', cls: 'status-check' };
+        }
+        if (s === 'aktif' || s.includes('aktif')) {
+          return { bucket: 'Aktif', cls: 'status-active' };
+        }
+        return { bucket: 'OTHER', cls: 'status-other' };
+      }
+
+      // ---------- Fetch CSV ----------
+      async function fetchWithTimeout(url, timeoutMs) {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+        try {
+          return await fetch(url, {
+            cache: 'no-store',
+            signal: controller ? controller.signal : undefined
+          });
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      }
+
+      function describeFetchError(err) {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          return 'Perangkat sedang offline. Periksa koneksi internet Anda lalu coba lagi.';
+        }
+        if (err && err.name === 'AbortError') {
+          return 'Koneksi timeout (melebihi 10 detik). Sinyal mungkin lambat.';
+        }
+        return err && err.message ? err.message : 'Gagal menghubungi Google Sheets.';
+      }
+
+      function showError(message) {
+        elErrorMessage.textContent = message;
+        elErrorBanner.hidden = false;
+      }
+
+      function hideError() {
+        elErrorBanner.hidden = true;
+      }
+
+      function setLoading(loading) {
+        isLoading = loading;
+        elRefreshBtn.classList.toggle('loading', loading);
+        elRefreshBtn.disabled = loading;
+        elRetryBtn.disabled = loading;
+      }
+
+      function renderSkeleton() {
+        elPromoList.innerHTML =
+          '<div class="skeleton-card" aria-hidden="true"></div>' +
+          '<div class="skeleton-card" aria-hidden="true"></div>' +
+          '<div class="skeleton-card" aria-hidden="true"></div>';
+      }
+
+      async function loadPromos(manual = false) {
+        if (isLoading) return;
+        ensureTodayKey();
+        setLoading(true);
+        hideError();
+
+        const baseUrl = getActiveCsvUrl();
+        const bustUrl = baseUrl + (baseUrl.includes('?') ? '&' : '?') + '_t=' + Date.now();
+
+        if (promos.length === 0) {
+          renderSkeleton();
+        }
+        elStatusText.textContent = 'Mengambil data terbaru dari Google Sheets...';
+
+        try {
+          const res = await fetchWithTimeout(bustUrl, FETCH_TIMEOUT_MS);
+          if (!res.ok) {
+            if (res.status === 401 || res.status === 403) {
+              throw new Error(`Akses ditolak (HTTP ${res.status}). Sheet belum dipublikasikan atau belum dibuka untuk umum.`);
+            }
+            if (res.status === 404) {
+              throw new Error('Spreadsheet atau tab "promo_harian" tidak ditemukan (HTTP 404).');
+            }
+            throw new Error(`Server mengembalikan HTTP ${res.status}.`);
+          }
+
+          const contentType = (res.headers.get('content-type') || '').toLowerCase();
+          const text = await res.text();
+          if (contentType.includes('text/html') || text.trimStart().startsWith('<')) {
+            throw new Error('Google Sheets mengembalikan halaman login/HTML, bukan CSV. Publikasikan sheet ke web (CSV).');
+          }
+
+          const rows = parseCsv(text);
+          const parsed = mapRowsToPromos(rows);
+          if (parsed.length === 0) {
+            throw new Error('CSV berhasil dimuat, tetapi tidak ada baris promo yang terbaca.');
+          }
+
+          promos = parsed;
+          const savedAt = formatJakartaTime();
+          safeSetJson(STORAGE_KEY_CACHE, { items: parsed, savedAt, savedDate: currentDateKey });
+
+          populatePlatformFilter();
+          renderAll();
+          elStatusText.textContent = `Sinkron pukul ${savedAt} WIB · ${promos.length} promo`;
+          if (manual) showToast(`Data diperbarui (${promos.length} promo).`);
+        } catch (err) {
+          const msg = describeFetchError(err);
+          showError(msg);
+
+          const cached = safeGetJson(STORAGE_KEY_CACHE, null);
+          if (cached && Array.isArray(cached.items) && cached.items.length > 0 && promos.length === 0) {
+            promos = cached.items;
+            populatePlatformFilter();
+            renderAll();
+            const datePart = cached.savedDate && cached.savedDate !== currentDateKey ? `${cached.savedDate} ` : '';
+            elStatusText.textContent = `Menampilkan cache ${datePart}pukul ${cached.savedAt || '-'} WIB`;
+          } else if (promos.length === 0) {
+            elStatusText.textContent = 'Data belum dimuat.';
+            elPromoList.innerHTML = '';
+            updateProgress();
+            updateCounts();
+          } else {
+            elStatusText.textContent = 'Gagal memperbarui — menampilkan data sebelumnya.';
+          }
+
+          if (manual) showToast('Gagal memuat data terbaru.');
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      // ---------- Render ----------
+      function populatePlatformFilter() {
+        const previous = platformFilter;
+        const unique = Array.from(new Set(promos.map(p => p.platform))).sort((a, b) =>
+          a.localeCompare(b, 'id-ID')
+        );
+
+        elPlatformSelect.innerHTML =
+          '<option value="ALL">Semua Platform</option>' +
+          unique.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+
+        if (previous !== 'ALL' && unique.includes(previous)) {
+          elPlatformSelect.value = previous;
+          platformFilter = previous;
+        } else {
+          elPlatformSelect.value = 'ALL';
+          platformFilter = 'ALL';
+        }
+      }
+
+      function updateCounts() {
+        let last = 0;
+        let active = 0;
+        let check = 0;
+        for (const p of promos) {
+          const b = classifyStatus(p.status).bucket;
+          if (b === 'Hari terakhir') last++;
+          else if (b === 'Aktif') active++;
+          else if (b === 'Cek 1 Jan') check++;
+        }
+        elCountAll.textContent = String(promos.length);
+        elCountLast.textContent = String(last);
+        elCountActive.textContent = String(active);
+        elCountCheck.textContent = String(check);
+      }
+
+      function updateProgress() {
+        const total = promos.length;
+        const done = promos.reduce((sum, p) => sum + (checkedMap[p.id] ? 1 : 0), 0);
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+        elProgressCount.textContent = `${done} / ${total}`;
+        elProgressPct.textContent = `${pct}%`;
+        elProgressFill.style.width = `${pct}%`;
+        elProgressBar.setAttribute('aria-valuenow', String(pct));
+
+        const allDone = total > 0 && done === total;
+        elProgressFill.classList.toggle('done', allDone);
+        elProgressPct.classList.toggle('done', allDone);
+        elResetChecksBtn.hidden = done === 0;
+      }
+
+      function getFilteredPromos() {
+        const q = searchQuery.toLowerCase().trim();
+        return promos.filter(p => {
+          if (statusFilter !== 'ALL') {
+            if (classifyStatus(p.status).bucket !== statusFilter) return false;
+          }
+          if (platformFilter !== 'ALL' && p.platform !== platformFilter) {
+            return false;
+          }
+          if (q) {
+            const hay = `${p.nama} ${p.platform} ${p.kuota} ${p.status} ${p.tanggal} ${p.jamMulai} ${p.jamHabis}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function formatTimeRange(start, end) {
+        const clean = v => {
+          const s = String(v || '').trim();
+          return s === '-' || s === '—' || s === '–' ? '' : s;
+        };
+        const s = clean(start);
+        const e = clean(end);
+        if (s && e) return `${s} – ${e}`;
+        if (s) return `Mulai ${s}`;
+        if (e) return `s.d. ${e}`;
+        return '';
+      }
+
+      function renderList() {
+        const filtered = getFilteredPromos();
+
+        if (promos.length === 0) {
+          elPromoList.innerHTML = '';
+          return;
+        }
+
+        if (filtered.length === 0) {
+          elPromoList.innerHTML = `
+            <div class="empty-state">
+              <p>Tidak ada promo yang cocok dengan filter saat ini.</p>
+              <button type="button" id="reset-filters-btn" class="btn btn-ghost">Reset Filter</button>
+            </div>
+          `;
+          const resetBtn = document.getElementById('reset-filters-btn');
+          if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+              statusFilter = 'ALL';
+              platformFilter = 'ALL';
+              searchQuery = '';
+              elSearchInput.value = '';
+              elClearSearchBtn.hidden = true;
+              elPlatformSelect.value = 'ALL';
+              syncFilterChipUI();
+              renderList();
+            });
+          }
+          return;
+        }
+
+        const checkSvg =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        const clockSvg =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>';
+        const calSvg =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>';
+
+        elPromoList.innerHTML = filtered.map(p => {
+          const isChecked = !!checkedMap[p.id];
+          const statusInfo = classifyStatus(p.status);
+          const timeStr = formatTimeRange(p.jamMulai, p.jamHabis);
+          return `
+            <label class="promo-card${isChecked ? ' checked' : ''}" data-promo-id="${escapeHtml(p.id)}">
+              <span class="check-control">
+                <input type="checkbox" class="check-input" data-check-id="${escapeHtml(p.id)}"${isChecked ? ' checked' : ''} aria-label="Tandai ${escapeHtml(p.nama)} sudah dicek" />
+                <span class="check-visual">${checkSvg}</span>
+              </span>
+              <span class="card-body">
+                <span class="card-badges">
+                  <span class="platform-tag">${escapeHtml(p.platform)}</span>
+                  <span class="status-badge ${statusInfo.cls}">${escapeHtml(p.status)}</span>
+                </span>
+                <span class="promo-name">${escapeHtml(p.nama)}</span>
+                ${(timeStr || p.tanggal) ? `
+                  <span class="promo-meta">
+                    ${timeStr ? `<span class="meta-item">${clockSvg}<span>${escapeHtml(timeStr)}</span></span>` : ''}
+                    ${p.tanggal ? `<span class="meta-item">${calSvg}<span>${escapeHtml(p.tanggal)}</span></span>` : ''}
+                  </span>
+                ` : ''}
+                ${p.kuota ? `<span class="promo-note">${escapeHtml(p.kuota)}</span>` : ''}
+              </span>
+            </label>
+          `;
+        }).join('');
+      }
+
+      function syncFilterChipUI() {
+        elFilterChips.forEach(chip => {
+          const active = chip.dataset.status === statusFilter;
+          chip.classList.toggle('active', active);
+          chip.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+      }
+
+      function renderAll() {
+        updateCounts();
+        updateProgress();
+        renderList();
+      }
+
+      // ---------- Events ----------
+      elPromoList.addEventListener('change', e => {
+        const input = e.target.closest('input[data-check-id]');
+        if (!input) return;
+        ensureTodayKey();
+        const id = input.getAttribute('data-check-id');
+        if (input.checked) {
+          checkedMap[id] = true;
+        } else {
+          delete checkedMap[id];
+        }
+        saveCheckedMap();
+        const card = input.closest('.promo-card');
+        if (card) card.classList.toggle('checked', input.checked);
+        updateProgress();
+      });
+
+      elFilterChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          statusFilter = chip.dataset.status || 'ALL';
+          syncFilterChipUI();
+          renderList();
+        });
+      });
+
+      elPlatformSelect.addEventListener('change', () => {
+        platformFilter = elPlatformSelect.value || 'ALL';
+        renderList();
+      });
+
+      elSearchInput.addEventListener('input', () => {
+        searchQuery = elSearchInput.value;
+        elClearSearchBtn.hidden = searchQuery.length === 0;
+        renderList();
+      });
+
+      elClearSearchBtn.addEventListener('click', () => {
+        searchQuery = '';
+        elSearchInput.value = '';
+        elClearSearchBtn.hidden = true;
+        elSearchInput.focus();
+        renderList();
+      });
+
+      elRefreshBtn.addEventListener('click', () => loadPromos(true));
+      elRetryBtn.addEventListener('click', () => loadPromos(true));
+
+      elResetChecksBtn.addEventListener('click', () => {
+        if (!confirm('Reset semua ceklis promo untuk hari ini?')) return;
+        checkedMap = {};
+        saveCheckedMap();
+        renderAll();
+        showToast('Ceklis hari ini direset.');
+      });
+
+      function toggleSettings(forceOpen) {
+        const open = typeof forceOpen === 'boolean' ? forceOpen : elSettingsPanel.hidden;
+        elSettingsPanel.hidden = !open;
+        elSettingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+          elCsvUrlInput.value = getActiveCsvUrl();
+          elCsvUrlInput.focus();
+        }
+      }
+
+      elSettingsBtn.addEventListener('click', () => toggleSettings());
+      elCloseSettingsBtn.addEventListener('click', () => toggleSettings(false));
+      elOpenSettingsError.addEventListener('click', () => toggleSettings(true));
+
+      elCsvForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const raw = elCsvUrlInput.value.trim();
+        if (!raw) {
+          localStorage.removeItem(STORAGE_KEY_CSV_URL);
+          toggleSettings(false);
+          loadPromos(true);
+          return;
+        }
+        if (!isSafeHttpUrl(raw)) {
+          showToast('URL CSV tidak valid (gunakan http:// atau https://).');
+          return;
+        }
+        safeSetJson(STORAGE_KEY_CSV_URL, raw);
+        toggleSettings(false);
+        showToast('URL CSV disimpan.');
+        loadPromos(true);
+      });
+
+      elResetCsvBtn.addEventListener('click', () => {
+        try { localStorage.removeItem(STORAGE_KEY_CSV_URL); } catch (e) {}
+        elCsvUrlInput.value = DEFAULT_CSV_URL;
+        toggleSettings(false);
+        showToast('Kembali ke URL CSV bawaan.');
+        loadPromos(true);
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          ensureTodayKey();
+        }
+      });
+
+      // Expose helpers hanya untuk kebutuhan debug ringan bila diperlukan
+      elTodayLabel.textContent = formatJakartaDateLabel();
+      elCsvUrlInput.value = getActiveCsvUrl();
+      loadPromos(false);
+    })();
+  </script>
+</body>
+</html>
